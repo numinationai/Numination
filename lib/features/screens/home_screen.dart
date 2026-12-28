@@ -2040,7 +2040,24 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final isMobile = isPhonePlatform || MediaQuery.sizeOf(context).width < 520;
     final english = AppErrorMessages.isEnglish;
     final email = auth is AuthAuthenticated ? auth.email : '';
+    final hasVisibleMessages = _messages.any(
+      (message) =>
+          message.text.trim().isNotEmpty ||
+          (message.imageUrl?.trim().isNotEmpty ?? false) ||
+          message.activities.isNotEmpty ||
+          message.places.isNotEmpty ||
+          message.sources.isNotEmpty ||
+          message.memorySaved,
+    );
     final mobilePromptStarters = _mobilePromptStarters;
+    final firstSuggestionRow = <_PromptStarter>[
+      for (var index = 0; index < mobilePromptStarters.length; index += 2)
+        mobilePromptStarters[index],
+    ];
+    final secondSuggestionRow = <_PromptStarter>[
+      for (var index = 1; index < mobilePromptStarters.length; index += 2)
+        mobilePromptStarters[index],
+    ];
 
 
     final availableModes =
@@ -2090,9 +2107,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
           overthink: _overthink,
           pendingAttachments: _pendingAttachments,
           hintText: isMobile
-              ? (english
-                    ? 'How can I help you today?'
-                    : '¿Cómo puedo ayudarte hoy?')
+              ? (english ? 'Send a message...' : 'Escribe un mensaje...')
               : _composerHint,
           webSearchEnabled: _webSearchForNextMessage,
           imageGenerationEnabled: _imageGenerationForNextMessage,
@@ -2205,7 +2220,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       ),
                                     ),
                                   )
-                                : _messages.isEmpty
+                                : !hasVisibleMessages
                                 ? const SizedBox.shrink()
                                 : ListView.builder(
                                     controller: _scrollController,
@@ -2271,7 +2286,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
                           if (!_hasNoCredits &&
                               !_isLoadingHistory &&
-                              _messages.isEmpty)
+                              !hasVisibleMessages)
                             Positioned.fill(
                               child: Center(
                                 child: ConstrainedBox(
@@ -2300,13 +2315,13 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       if (isMobile) ...[
                                         const SizedBox(height: 22),
                                         _SuggestionMarquee(
-                                          starters: mobilePromptStarters.where((item) => mobilePromptStarters.indexOf(item).isEven).toList(growable: false),
+                                          starters: firstSuggestionRow,
                                           onSelect: _selectPromptStarter,
                                           palette: palette,
                                         ),
                                         const SizedBox(height: 9),
                                         _SuggestionMarquee(
-                                          starters: mobilePromptStarters.where((item) => mobilePromptStarters.indexOf(item).isOdd).toList(growable: false),
+                                          starters: secondSuggestionRow,
                                           onSelect: _selectPromptStarter,
                                           palette: palette,
                                           reverse: true,
@@ -2352,58 +2367,113 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 }
 
 class _SuggestionMarquee extends StatefulWidget {
-  const _SuggestionMarquee({required this.starters, required this.onSelect, required this.palette, this.reverse = false});
+  const _SuggestionMarquee({
+    required this.starters,
+    required this.onSelect,
+    required this.palette,
+    this.reverse = false,
+  });
+
   final List<_PromptStarter> starters;
   final ValueChanged<_PromptStarter> onSelect;
   final AppPalette palette;
   final bool reverse;
+
   @override
   State<_SuggestionMarquee> createState() => _SuggestionMarqueeState();
 }
-class _SuggestionMarqueeState extends State<_SuggestionMarquee> {
+
+class _SuggestionMarqueeState extends State<_SuggestionMarquee>
+    with WidgetsBindingObserver {
   final ScrollController _controller = ScrollController();
   Timer? _timer;
+
   @override
   void initState() {
     super.initState();
-    _timer = Timer.periodic(const Duration(milliseconds: 16), (_) {
-      if (!_controller.hasClients) return;
+    WidgetsBinding.instance.addObserver(this);
+    _startScrolling();
+  }
+
+  void _startScrolling() {
+    _timer?.cancel();
+    _timer = Timer.periodic(const Duration(milliseconds: 30), (_) {
+      if (!mounted || !_controller.hasClients || widget.starters.isEmpty) {
+        return;
+      }
+
       final halfway = _controller.position.maxScrollExtent / 2;
       if (halfway <= 0) return;
+
       final next = _controller.offset + (widget.reverse ? -0.55 : 0.55);
       if (widget.reverse) {
-        if (next <= 0) { _controller.jumpTo(halfway); } else { _controller.jumpTo(next); }
-      } else if (next >= halfway) { _controller.jumpTo(0); } else { _controller.jumpTo(next); }
+        if (next <= 0) {
+          _controller.jumpTo(halfway);
+        } else {
+          _controller.jumpTo(next);
+        }
+      } else if (next >= halfway) {
+        _controller.jumpTo(0);
+      } else {
+        _controller.jumpTo(next);
+      }
     });
   }
+
   @override
-  void dispose() { _timer?.cancel(); _controller.dispose(); super.dispose(); }
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) {
+      _startScrolling();
+    } else {
+      _timer?.cancel();
+      _timer = null;
+    }
+  }
+
   @override
-  Widget build(BuildContext context) => SizedBox(
-    height: 38,
-    child: ListView.builder(
-      controller: _controller,
-      scrollDirection: Axis.horizontal,
-      physics: const BouncingScrollPhysics(),
-      itemCount: widget.starters.length * 2,
-      itemBuilder: (context, index) {
-        final starter = widget.starters[index % widget.starters.length];
-        return Padding(
-          padding: const EdgeInsets.only(right: 8),
-          child: ActionChip(
-            visualDensity: VisualDensity.compact,
-            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-            label: Text(starter.label, maxLines: 1, overflow: TextOverflow.ellipsis),
-            onPressed: () => widget.onSelect(starter),
-            backgroundColor: widget.palette.surface,
-            side: BorderSide(color: widget.palette.border),
-            labelStyle: TextStyle(color: widget.palette.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
-            padding: const EdgeInsets.symmetric(horizontal: 5),
-          ),
-        );
-      },
-    ),
-  );
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    _timer?.cancel();
+    _controller.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SizedBox(
+      height: 38,
+      child: ListView.builder(
+        controller: _controller,
+        scrollDirection: Axis.horizontal,
+        physics: const BouncingScrollPhysics(),
+        itemCount: widget.starters.length * 2,
+        itemBuilder: (context, index) {
+          final starter = widget.starters[index % widget.starters.length];
+          return Padding(
+            padding: const EdgeInsets.only(right: 8),
+            child: ActionChip(
+              visualDensity: VisualDensity.compact,
+              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+              label: Text(
+                starter.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
+              onPressed: () => widget.onSelect(starter),
+              backgroundColor: widget.palette.surface,
+              side: BorderSide(color: widget.palette.border),
+              labelStyle: TextStyle(
+                color: widget.palette.textSecondary,
+                fontSize: 12,
+                fontWeight: FontWeight.w500,
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 5),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _TopBar extends ConsumerWidget {
@@ -2639,6 +2709,9 @@ class _MessageBubble extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final palette = ref.watch(appPaletteProvider);
     final isUser = message.fromUser;
+    final userBubbleColor = palette.isDark
+        ? const Color(0xFF2B2B2E)
+        : const Color(0xFFE8E8EA);
 
     return Align(
       alignment: isUser ? Alignment.centerRight : Alignment.centerLeft,
@@ -2731,7 +2804,7 @@ class _MessageBubble extends ConsumerWidget {
                         vertical: 10,
                       ),
                       decoration: BoxDecoration(
-                        color: palette.accent,
+                        color: userBubbleColor,
                         borderRadius: const BorderRadius.only(
                           topLeft: Radius.circular(19),
                           topRight: Radius.circular(19),
@@ -2741,8 +2814,8 @@ class _MessageBubble extends ConsumerWidget {
                       ),
                       child: SelectableText(
                         message.text,
-                        style: const TextStyle(
-                          color: Colors.white,
+                        style: TextStyle(
+                          color: palette.textPrimary,
                           fontSize: 15,
                           height: 1.45,
                         ),
@@ -3779,10 +3852,17 @@ class _BottomInputBar extends ConsumerWidget {
                           fixedSize: Size.square(isMobileComposer ? 40 : 48),
                           padding: EdgeInsets.zero,
                           shape: const CircleBorder(),
-                          backgroundColor: palette.accent,
-                          side: BorderSide(color: Colors.transparent),
-                          foregroundColor:
-                              palette.accent.computeLuminance() > 0.42
+                          backgroundColor: isMobileComposer && palette.isDark
+                              ? palette.surfaceAlt
+                              : palette.accent,
+                          side: BorderSide(
+                            color: isMobileComposer && palette.isDark
+                                ? palette.border
+                                : Colors.transparent,
+                          ),
+                          foregroundColor: isMobileComposer && palette.isDark
+                              ? palette.textPrimary
+                              : palette.accent.computeLuminance() > 0.42
                               ? const Color(0xFF101820)
                               : Colors.white,
                         ),
@@ -3823,47 +3903,39 @@ class _BottomInputBar extends ConsumerWidget {
                     );
                     return Container(
                       constraints: isMobileComposer
-                          ? const BoxConstraints(minHeight: 92)
+                          ? const BoxConstraints(minHeight: 60)
                           : const BoxConstraints(),
                       padding: isMobileComposer
-                          ? const EdgeInsets.fromLTRB(14, 8, 9, 5)
+                          ? const EdgeInsets.symmetric(horizontal: 8, vertical: 6)
                           : const EdgeInsets.symmetric(
                               horizontal: 8,
                               vertical: 4,
                             ),
                       decoration: BoxDecoration(
                         color: palette.surface,
-                        borderRadius: BorderRadius.circular(isMobileComposer ? 22 : 20),
+                        borderRadius: BorderRadius.circular(isMobileComposer ? 30 : 20),
                         border: Border.all(
                           color: palette.border.withValues(alpha: 0.85),
                         ),
                       ),
                       child: isMobileComposer
-                          ? Column(
-                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                          ? Row(
+                              crossAxisAlignment: CrossAxisAlignment.center,
                               children: [
-                                Padding(
-                                  padding: const EdgeInsets.fromLTRB(
-                                    2,
-                                    0,
-                                    2,
-                                    6,
+                                addButton,
+                                const SizedBox(width: 3),
+                                Expanded(
+                                  child: Padding(
+                                    padding: const EdgeInsets.symmetric(horizontal: 3, vertical: 9),
+                                    child: inputField,
                                   ),
-                                  child: inputField,
                                 ),
-                                const SizedBox(height: 1),
-                                Row(
-                                  children: [
-                                    addButton,
-                                    const Spacer(),
-                                    micButton,
-                                    const SizedBox(width: 2),
-                                    sendButton,
-                                  ],
-                                ),
+                                const SizedBox(width: 2),
+                                micButton,
+                                const SizedBox(width: 1),
+                                sendButton,
                               ],
-                            )
-                          : Row(
+                            )                          : Row(
                               crossAxisAlignment: CrossAxisAlignment.end,
                               children: [
                                 addButton,
