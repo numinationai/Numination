@@ -3225,6 +3225,37 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
     ),
   );
 
+  Widget _mobileWorkspaceTab({
+    required String label,
+    required bool selected,
+    required AppPalette palette,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      borderRadius: BorderRadius.circular(18),
+      onTap: () {
+        FocusScope.of(context).unfocus();
+        onTap();
+      },
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected ? palette.accent : Colors.transparent,
+          borderRadius: BorderRadius.circular(18),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            color: selected ? const Color(0xFF171717) : palette.textSecondary,
+            fontSize: 10,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final desktop =
@@ -3234,6 +3265,7 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
     final accountEmail = Supabase.instance.client.auth.currentUser?.email ?? '';
     final previewState = ref.watch(coderPreviewProvider(widget.projectId));
     final phone = MediaQuery.sizeOf(context).width < 600;
+    final androidPhone = Platform.isAndroid && phone;
     final voiceSupported = Platform.isAndroid || Platform.isLinux;
     final workHome = _messages.isEmpty && !_loadingMessages;
     final mobileWorkHome = workHome && !desktop;
@@ -3497,9 +3529,16 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                 backgroundColor: palette.background,
                 elevation: 0,
                 toolbarHeight: 58,
-                leadingWidth: phone ? 88 : 56,
+                leadingWidth: androidPhone ? 48 : phone ? 88 : 56,
                 leading: phone
-                    ? Row(
+                    ? androidPhone
+                        ? IconButton(
+                            tooltip: 'Volver',
+                            visualDensity: VisualDensity.compact,
+                            onPressed: () => Navigator.of(context).maybePop(),
+                            icon: const Icon(LucideIcons.arrowLeft, size: 21),
+                          )
+                        : Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
                           IconButton(
@@ -3647,6 +3686,30 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                           child: Row(
                             mainAxisSize: MainAxisSize.min,
                             children: [
+                              if (androidPhone) ...[
+                                _mobileWorkspaceTab(
+                                  label: 'Chat',
+                                  selected: _mobileCoderTab == 0,
+                                  palette: palette,
+                                  onTap: () =>
+                                      setState(() => _mobileCoderTab = 0),
+                                ),
+                                _mobileWorkspaceTab(
+                                  label: 'Vista previa',
+                                  selected: _mobileCoderTab == 2,
+                                  palette: palette,
+                                  onTap: () =>
+                                      setState(() => _mobileCoderTab = 2),
+                                ),
+                                _mobileWorkspaceTab(
+                                  label: 'Código',
+                                  selected: _mobileCoderTab == 1,
+                                  palette: palette,
+                                  onTap: () =>
+                                      setState(() => _mobileCoderTab = 1),
+                                ),
+                              ],
+                              if (!androidPhone) ...[
                               InkWell(
                                 borderRadius: BorderRadius.circular(18),
                                 onTap: () => setState(() => _mobileCoderTab = 1),
@@ -3691,14 +3754,16 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                                   ),
                                 ),
                               ),
+                              ],
                             ],
                           ),
                         ),
-                        IconButton(
-                          tooltip: 'Abrir vista previa',
-                          onPressed: _openPreview,
-                          icon: const Icon(LucideIcons.eye, size: 21),
-                        ),
+                        if (!androidPhone)
+                          IconButton(
+                            tooltip: 'Abrir vista previa',
+                            onPressed: _openPreview,
+                            icon: const Icon(LucideIcons.eye, size: 21),
+                          ),
                       ]
                     : mobileWorkHome
                         ? [
@@ -4382,7 +4447,7 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
             ),
           ),
         ),
-        bottomNavigationBar: desktop
+        bottomNavigationBar: desktop || androidPhone
             ? null
             : NavigationBarTheme(
                 data: NavigationBarThemeData(

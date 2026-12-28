@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_morphing_icons/flutter_morphing_icons.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -32,6 +34,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
   final TextEditingController _searchController = TextEditingController();
   final FocusNode _searchFocus = FocusNode();
   String _searchQuery = '';
+  int _androidProjectFilter = 0;
   String? _errorText;
 
   @override
@@ -120,11 +123,22 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
   @override
   Widget build(BuildContext context) {
     final palette = ref.watch(appPaletteProvider);
+    final android = Platform.isAndroid;
     final query = _searchQuery.trim().toLowerCase();
     final visibleProjects = _projects.where((project) {
-      if (query.isEmpty) return true;
-      return project.name.toLowerCase().contains(query) ||
+      final matchesQuery =
+          query.isEmpty ||
+          project.name.toLowerCase().contains(query) ||
           project.description.toLowerCase().contains(query);
+      final hasCoderChat = _chatsForProject(
+        project,
+      ).any((chat) => chat.mode.toLowerCase() == 'coder');
+      final matchesFilter = switch (_androidProjectFilter) {
+        1 => hasCoderChat,
+        2 => !hasCoderChat,
+        _ => true,
+      };
+      return matchesQuery && (!android || matchesFilter);
     }).toList();
 
     return Scaffold(
@@ -134,15 +148,27 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
         backgroundColor: palette.background,
         elevation: 0,
         leading: IconButton(
-          tooltip: 'Menú',
+          tooltip: android ? 'Volver' : 'Menú',
           onPressed: () => Navigator.of(context).maybePop(),
-          icon: Icon(LucideIcons.menu, color: palette.textPrimary),
+          icon: Icon(
+            android ? LucideIcons.arrowLeft : LucideIcons.menu,
+            color: palette.textPrimary,
+          ),
         ),
-        title: IconButton(
-          tooltip: 'Buscar proyectos',
-          onPressed: () => _searchFocus.requestFocus(),
-          icon: Icon(LucideIcons.search, color: palette.textPrimary),
-        ),
+        title: android
+            ? Text(
+                AppLocale.t('projects'),
+                style: TextStyle(
+                  color: palette.textPrimary,
+                  fontWeight: FontWeight.w700,
+                ),
+              )
+            : IconButton(
+                tooltip: 'Buscar proyectos',
+                onPressed: () => _searchFocus.requestFocus(),
+                icon: Icon(LucideIcons.search, color: palette.textPrimary),
+              ),
+        titleSpacing: android ? 4 : null,
         actions: [
           Padding(
             padding: const EdgeInsets.only(right: 14),
@@ -166,24 +192,25 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              Padding(
-                padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
-                child: Text(
-                  AppLocale.t('projects'),
-                  style: TextStyle(color: palette.textPrimary, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5),
+              if (!android)
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 16),
+                  child: Text(
+                    AppLocale.t('projects'),
+                    style: TextStyle(color: palette.textPrimary, fontSize: 28, fontWeight: FontWeight.w700, letterSpacing: -0.5),
+                  ),
                 ),
-              ),
               Padding(
-                padding: const EdgeInsets.fromLTRB(18, 0, 18, 14),
+                padding: EdgeInsets.fromLTRB(18, android ? 8 : 0, 18, 14),
                 child: SizedBox(
-                  height: 52,
+                  height: android ? 48 : 52,
                   child: TextField(
                     controller: _searchController,
                     focusNode: _searchFocus,
                     onChanged: (value) => setState(() => _searchQuery = value),
                     style: TextStyle(color: palette.textPrimary, fontSize: 15),
                     decoration: InputDecoration(
-                      hintText: 'Buscar proyectos...',
+                      hintText: android ? 'Buscar proyectos o repos...' : 'Buscar proyectos...',
                       hintStyle: TextStyle(color: palette.textSecondary),
                       prefixIcon: Icon(LucideIcons.search, color: palette.textSecondary),
                       filled: true,
@@ -196,6 +223,36 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                   ),
                 ),
               ),
+              if (android)
+                SizedBox(
+                  height: 46,
+                  child: ListView(
+                    scrollDirection: Axis.horizontal,
+                    padding: const EdgeInsets.fromLTRB(18, 0, 18, 8),
+                    children: [
+                      _ProjectFilterChip(
+                        label: 'Todos (${_projects.length})',
+                        selected: _androidProjectFilter == 0,
+                        palette: palette,
+                        onTap: () => setState(() => _androidProjectFilter = 0),
+                      ),
+                      const SizedBox(width: 8),
+                      _ProjectFilterChip(
+                        label: 'Con Coder',
+                        selected: _androidProjectFilter == 1,
+                        palette: palette,
+                        onTap: () => setState(() => _androidProjectFilter = 1),
+                      ),
+                      const SizedBox(width: 8),
+                      _ProjectFilterChip(
+                        label: 'Sin Coder',
+                        selected: _androidProjectFilter == 2,
+                        palette: palette,
+                        onTap: () => setState(() => _androidProjectFilter = 2),
+                      ),
+                    ],
+                  ),
+                ),
               Expanded(
                 child: RefreshIndicator(
                   onRefresh: _load,
@@ -206,7 +263,9 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                               physics: const AlwaysScrollableScrollPhysics(),
                               children: [
                                 const SizedBox(height: 90),
-                                if (query.isEmpty)
+                                if (_projects.isEmpty &&
+                                    query.isEmpty &&
+                                    _androidProjectFilter == 0)
                                   _EmptyProjectsState(errorText: _errorText, palette: palette)
                                 else
                                   Padding(
@@ -229,6 +288,7 @@ class _ProjectsScreenState extends ConsumerState<ProjectsScreen> {
                                   chats: chats,
                                   expanded: expanded,
                                   palette: palette,
+                                  compactAndroid: android,
                                   onToggle: () => _toggleProject(project.id),
                                   onOpenChat: widget.onOpenChat,
                                   onOpenCoder: () {
@@ -263,6 +323,7 @@ class _ProjectCard extends StatelessWidget {
     required this.expanded,
     required this.palette,
     required this.onToggle,
+    this.compactAndroid = false,
     this.onOpenChat,
     this.onOpenCoder,
   });
@@ -272,11 +333,14 @@ class _ProjectCard extends StatelessWidget {
   final bool expanded;
   final AppPalette palette;
   final VoidCallback onToggle;
+  final bool compactAndroid;
   final ValueChanged<ChatSession>? onOpenChat;
   final VoidCallback? onOpenCoder;
 
   @override
   Widget build(BuildContext context) {
+    if (compactAndroid) return _buildAndroidCard();
+
     return Material(
       color: palette.surface,
       borderRadius: BorderRadius.circular(18),
@@ -385,6 +449,155 @@ class _ProjectCard extends StatelessWidget {
                 sizeCurve: Curves.easeOutCubic,
               ),
             ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildAndroidCard() {
+    final chatCountLabel = AppLocale.t(
+      chats.length == 1 ? 'chat_one' : 'chat_many',
+    ).replaceAll('{count}', '${chats.length}');
+    final updatedAt = DateTime.tryParse(project.updatedAt)?.toLocal();
+    final updatedLabel = updatedAt == null
+        ? chatCountLabel
+        : 'Actualizado ${updatedAt.day.toString().padLeft(2, '0')}/${updatedAt.month.toString().padLeft(2, '0')}';
+
+    return Container(
+      decoration: BoxDecoration(
+        color: palette.surface,
+        borderRadius: BorderRadius.circular(17),
+        border: Border.all(color: palette.border),
+      ),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: palette.surfaceAlt,
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                child: Icon(
+                  LucideIcons.folder,
+                  color: palette.textPrimary,
+                  size: 21,
+                ),
+              ),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Text(
+                  project.name,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(
+                    color: palette.textPrimary,
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 9,
+                  vertical: 5,
+                ),
+                decoration: BoxDecoration(
+                  color: palette.surfaceAlt,
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Text(
+                  chatCountLabel,
+                  style: TextStyle(
+                    color: palette.textSecondary,
+                    fontSize: 11,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          if (project.description.isNotEmpty) ...[
+            const SizedBox(height: 11),
+            Text(
+              project.description,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: TextStyle(color: palette.textSecondary, fontSize: 14),
+            ),
+          ],
+          const SizedBox(height: 14),
+          Divider(color: palette.border, height: 1),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  updatedLabel,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: TextStyle(color: palette.textSecondary, fontSize: 12),
+                ),
+              ),
+              OutlinedButton.icon(
+                onPressed: onOpenCoder,
+                icon: const Icon(LucideIcons.terminal, size: 16),
+                label: const Text('Abrir Coder'),
+                style: OutlinedButton.styleFrom(
+                  foregroundColor: palette.textPrimary,
+                  side: BorderSide(color: palette.border),
+                  padding: const EdgeInsets.symmetric(horizontal: 11),
+                  visualDensity: VisualDensity.compact,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(10),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _ProjectFilterChip extends StatelessWidget {
+  const _ProjectFilterChip({
+    required this.label,
+    required this.selected,
+    required this.palette,
+    required this.onTap,
+  });
+
+  final String label;
+  final bool selected;
+  final AppPalette palette;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Material(
+      color: selected ? palette.accent : palette.surface,
+      shape: StadiumBorder(
+        side: BorderSide(color: selected ? palette.accent : palette.border),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        customBorder: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 7),
+          child: Text(
+            label,
+            style: TextStyle(
+              color: selected ? const Color(0xFF171717) : palette.textSecondary,
+              fontSize: 13,
+              fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+            ),
           ),
         ),
       ),
