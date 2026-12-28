@@ -2179,6 +2179,12 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                     onNewChatTap: _startNewChat,
                     onNotificationsTap: _openNotifications,
                   ),
+                  if (isMobile)
+                    Divider(
+                      height: 1,
+                      thickness: 0.6,
+                      color: palette.border.withValues(alpha: 0.55),
+                    ),
                   Expanded(
                     child: Listener(
                       behavior: HitTestBehavior.translucent,
@@ -2263,8 +2269,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                   ),
                           ),
 
-                          if (!isMobile &&
-                              !_hasNoCredits &&
+                          if (!_hasNoCredits &&
                               !_isLoadingHistory &&
                               _messages.isEmpty)
                             Positioned.fill(
