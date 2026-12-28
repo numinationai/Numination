@@ -138,6 +138,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   final _scaffoldKey = GlobalKey<ScaffoldState>();
   final FocusNode _messageFocusNode = FocusNode();
   final stt.SpeechToText _speech = stt.SpeechToText();
+  late List<_PromptStarter> _mobilePromptStarters;
 
   String _composerHint = '¿Qué quieres resolver hoy?';
   bool _webSearchForNextMessage = false;
@@ -279,6 +280,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
   @override
   void initState() {
     super.initState();
+    _mobilePromptStarters = _promptStarters;
     _messageController.addListener(_onComposerChanged);
 
     _rotateComposerHint();
@@ -388,295 +390,20 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
 
   List<_PromptStarter> get _promptStarters {
     final english = AppErrorMessages.isEnglish;
-    final items = english
-        ? <(String, String, IconData)>[
-            (
-              'Design an interface',
-              'Design an interface for [product] with a [visual style] direction.',
-              LucideIcons.layoutDashboard,
-            ),
-            (
-              'Design a mobile app',
-              'Help me design the screens and flow for a mobile app about [idea].',
-              LucideIcons.smartphone,
-            ),
-            (
-              'Summarize an article',
-              'Summarize this article into its key ideas: [paste text or link].',
-              LucideIcons.fileText,
-            ),
-            (
-              'Explain code',
-              'Explain what this code does, step by step: [code].',
-              LucideIcons.code,
-            ),
-            (
-              'Create a project idea',
-              'Suggest a practical project idea about [topic] and break it into steps.',
-              LucideIcons.lightbulb,
-            ),
-            (
-              'Write an essay',
-              'Help me outline an essay about [topic], with a thesis and arguments.',
-              LucideIcons.notebookPen,
-            ),
-            (
-              'Translate text',
-              'Translate this text into [language], preserving its tone: [text].',
-              LucideIcons.languages,
-            ),
-            (
-              'Create an image',
-              'Create an image of [visual description].',
-              LucideIcons.image,
-            ),
-            (
-              'Find me a book',
-              'Help me find a book about [topic].',
-              LucideIcons.bookOpen,
-            ),
-            (
-              'Explain a concept',
-              'Explain [concept] with a clear example.',
-              LucideIcons.lightbulb,
-            ),
-            (
-              'Plan my week',
-              'Help me plan my week around these priorities: [list].',
-              LucideIcons.calendarDays,
-            ),
-            (
-              'Improve this text',
-              'Improve this text while keeping my tone: [text].',
-              LucideIcons.pencil,
-            ),
-            (
-              'Debug my code',
-              'Help me find the bug in this code: [paste code].',
-              LucideIcons.bug,
-            ),
-            (
-              'Learn a language',
-              'Create a short daily plan to learn [language].',
-              LucideIcons.languages,
-            ),
-            (
-              'Summarize this',
-              'Summarize this in clear key points: [text].',
-              LucideIcons.listChecks,
-            ),
-            (
-              'Brainstorm ideas',
-              'Give me 10 original ideas for [goal].',
-              LucideIcons.lightbulb,
-            ),
-            (
-              'Write an email',
-              'Draft a concise email to [person] about [topic].',
-              LucideIcons.mail,
-            ),
-            (
-              'Make a study guide',
-              'Make a study guide from these notes: [notes].',
-              LucideIcons.graduationCap,
-            ),
-            (
-              'Compare options',
-              'Compare [option A] and [option B] for my needs: [needs].',
-              LucideIcons.scale,
-            ),
-            (
-              'Create a recipe',
-              'Suggest a simple recipe using [ingredients].',
-              LucideIcons.utensils,
-            ),
-            (
-              'Plan a trip',
-              'Plan a [number]-day trip to [place] on [budget].',
-              LucideIcons.map,
-            ),
-            (
-              'Practice an interview',
-              'Interview me for a [role] position, one question at a time.',
-              LucideIcons.messagesSquare,
-            ),
-            (
-              'Build a project plan',
-              'Break this project into practical steps: [project].',
-              LucideIcons.kanban,
-            ),
-            (
-              'Translate naturally',
-              'Translate this to [language], keeping the tone natural: [text].',
-              LucideIcons.languages,
-            ),
-            (
-              'Write a CV bullet',
-              'Turn this work into a strong CV bullet: [experience].',
-              LucideIcons.briefcaseBusiness,
-            ),
-            (
-              'Explain this document',
-              'Explain the important parts of this document: [text].',
-              LucideIcons.fileText,
-            ),
-            (
-              'Create a workout',
-              'Suggest a [duration]-minute workout for [goal and level].',
-              LucideIcons.dumbbell,
-            ),
-            (
-              'Organize my notes',
-              'Organize these notes into a clear action plan: [notes].',
-              LucideIcons.listTodo,
-            ),
-          ]
-        : <(String, String, IconData)>[
-            (
-              'Diseña una interfaz',
-              'Diseña una interfaz para [producto] con un estilo [referencia visual].',
-              LucideIcons.layoutDashboard,
-            ),
-            (
-              'Diseña una app móvil',
-              'Ayúdame a diseñar las pantallas y el flujo de una app móvil sobre [idea].',
-              LucideIcons.smartphone,
-            ),
-            (
-              'Resume un artículo',
-              'Resume este artículo en sus ideas principales: [pega el texto o enlace].',
-              LucideIcons.fileText,
-            ),
-            (
-              'Explica código',
-              'Explícame qué hace este código paso a paso: [código].',
-              LucideIcons.code,
-            ),
-            (
-              'Crea una idea de proyecto',
-              'Propón una idea de proyecto sobre [tema] y divídela en pasos.',
-              LucideIcons.lightbulb,
-            ),
-            (
-              'Escribe un ensayo',
-              'Ayúdame a estructurar un ensayo sobre [tema], con tesis y argumentos.',
-              LucideIcons.notebookPen,
-            ),
-            (
-              'Traduce un texto',
-              'Traduce este texto al [idioma] y conserva su tono: [texto].',
-              LucideIcons.languages,
-            ),
-            (
-              'Crea una imagen',
-              'Crea una imagen de [descripción visual].',
-              LucideIcons.image,
-            ),
-            (
-              'Busca un libro',
-              'Ayúdame a buscar un libro sobre [tema].',
-              LucideIcons.bookOpen,
-            ),
-            (
-              'Explícame un concepto',
-              'Explícame [concepto] con un ejemplo claro.',
-              LucideIcons.lightbulb,
-            ),
-            (
-              'Planea mi semana',
-              'Ayúdame a organizar mi semana con estas prioridades: [lista].',
-              LucideIcons.calendarDays,
-            ),
-            (
-              'Mejora este texto',
-              'Mejora este texto manteniendo mi tono: [texto].',
-              LucideIcons.pencil,
-            ),
-            (
-              'Revisa mi código',
-              'Ayúdame a encontrar el error en este código: [pega el código].',
-              LucideIcons.bug,
-            ),
-            (
-              'Aprende un idioma',
-              'Crea un plan diario corto para aprender [idioma].',
-              LucideIcons.languages,
-            ),
-            (
-              'Resume esto',
-              'Resume esto en puntos clave y claros: [texto].',
-              LucideIcons.listChecks,
-            ),
-            (
-              'Dame ideas',
-              'Dame 10 ideas originales para [objetivo].',
-              LucideIcons.lightbulb,
-            ),
-            (
-              'Escribe un correo',
-              'Redacta un correo breve para [persona] sobre [tema].',
-              LucideIcons.mail,
-            ),
-            (
-              'Crea una guía de estudio',
-              'Haz una guía de estudio con estas notas: [notas].',
-              LucideIcons.graduationCap,
-            ),
-            (
-              'Compara opciones',
-              'Compara [opción A] y [opción B] según esto: [necesidades].',
-              LucideIcons.scale,
-            ),
-            (
-              'Inventa una receta',
-              'Sugiere una receta sencilla con [ingredientes].',
-              LucideIcons.utensils,
-            ),
-            (
-              'Planea un viaje',
-              'Planea un viaje de [días] a [lugar] con [presupuesto].',
-              LucideIcons.map,
-            ),
-            (
-              'Practica una entrevista',
-              'Entrevístame para un puesto de [cargo], una pregunta a la vez.',
-              LucideIcons.messagesSquare,
-            ),
-            (
-              'Organiza un proyecto',
-              'Divide este proyecto en pasos prácticos: [proyecto].',
-              LucideIcons.kanban,
-            ),
-            (
-              'Traduce naturalmente',
-              'Traduce esto al [idioma] con un tono natural: [texto].',
-              LucideIcons.languages,
-            ),
-            (
-              'Mejora mi CV',
-              'Convierte esta experiencia en un logro para mi CV: [experiencia].',
-              LucideIcons.briefcaseBusiness,
-            ),
-            (
-              'Explícame este documento',
-              'Explícame las partes importantes de este documento: [texto].',
-              LucideIcons.fileText,
-            ),
-            (
-              'Crea una rutina',
-              'Sugiere una rutina de [minutos] para [objetivo y nivel].',
-              LucideIcons.dumbbell,
-            ),
-            (
-              'Ordena mis notas',
-              'Organiza estas notas en un plan de acción: [notas].',
-              LucideIcons.listTodo,
-            ),
-          ];
-    return [
-      for (final item in items)
-        _PromptStarter(label: item.$1, prompt: item.$2, icon: item.$3),
-    ];
+    const topicsEs = <String>['una app móvil','un proyecto de software','un negocio digital','una tarea escolar','un artículo','una presentación','un sitio web','una base de datos','una idea creativa','un problema técnico','un plan de estudio','un documento','una investigación','una automatización','una estrategia de lanzamiento'];
+    const topicsEn = <String>['a mobile app','a software project','a digital business','a school assignment','an article','a presentation','a website','a database','a creative idea','a technical problem','a study plan','a document','a research topic','an automation','a launch strategy'];
+    const actionsEs = <(String,String)>[('Diseña','Diseña {topic} y propón una estructura clara.'),('Explícame','Explícame {topic} con ejemplos sencillos.'),('Crea un plan para','Crea un plan paso a paso para {topic}.'),('Mejora','Analiza y mejora {topic}; señala cambios concretos.'),('Resume','Resume la información clave sobre {topic}.'),('Investiga','Investiga {topic} y organiza los hallazgos.'),('Compara','Compara alternativas para {topic} con ventajas y desventajas.'),('Revisa','Revisa {topic}, detecta errores y recomienda soluciones.'),('Dame ideas para','Propón cinco ideas originales relacionadas con {topic}.'),('Organiza','Organiza {topic} en tareas y prioridades.')];
+    const actionsEn = <(String,String)>[('Design','Design {topic} and propose a clear structure.'),('Explain','Explain {topic} with simple examples.'),('Plan','Create a step-by-step plan for {topic}.'),('Improve','Analyze and improve {topic}; suggest concrete changes.'),('Summarize','Summarize the key information about {topic}.'),('Research','Research {topic} and organize the findings.'),('Compare','Compare alternatives for {topic}, including trade-offs.'),('Review','Review {topic}, find issues, and recommend fixes.'),('Brainstorm','Suggest five original ideas related to {topic}.'),('Organize','Organize {topic} into tasks and priorities.')];
+    final topics = english ? topicsEn : topicsEs;
+    final actions = english ? actionsEn : actionsEs;
+    final items = <_PromptStarter>[];
+    for (final action in actions) {
+      for (final topic in topics) {
+        items.add(_PromptStarter(label: '${action.$1} $topic', prompt: action.$2.replaceAll('{topic}', topic), icon: LucideIcons.lightbulb));
+      }
+    }
+    items.shuffle(math.Random());
+    return items;
   }
 
   void _selectPromptStarter(_PromptStarter starter) {
@@ -2312,40 +2039,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     final isMobile = isPhonePlatform || MediaQuery.sizeOf(context).width < 520;
     final english = AppErrorMessages.isEnglish;
     final email = auth is AuthAuthenticated ? auth.email : '';
-    final mobilePromptStarters = _promptStarters;
+    final mobilePromptStarters = _mobilePromptStarters;
 
-    Widget mobilePromptRow(List<_PromptStarter> starters) {
-      return SizedBox(
-        height: 38,
-        child: ListView.separated(
-          scrollDirection: Axis.horizontal,
-          padding: EdgeInsets.zero,
-          itemCount: starters.length,
-          separatorBuilder: (_, _) => const SizedBox(width: 8),
-          itemBuilder: (context, index) {
-            final starter = starters[index];
-            return ActionChip(
-              visualDensity: VisualDensity.compact,
-              materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
-              label: Text(
-                starter.label,
-                maxLines: 1,
-                overflow: TextOverflow.ellipsis,
-              ),
-              onPressed: () => _selectPromptStarter(starter),
-              backgroundColor: palette.surface,
-              side: BorderSide(color: palette.border),
-              labelStyle: TextStyle(
-                color: palette.textSecondary,
-                fontSize: 12,
-                fontWeight: FontWeight.w500,
-              ),
-              padding: const EdgeInsets.symmetric(horizontal: 5),
-            );
-          },
-        ),
-      );
-    }
 
     final availableModes =
         ref.watch(aiModesControllerProvider).value ?? const <AiModeConfig>[];
@@ -2598,22 +2293,17 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                                       ),
                                       if (isMobile) ...[
                                         const SizedBox(height: 22),
-                                        SizedBox(
-                                          height: 38,
-                                          child: mobilePromptRow(
-                                            mobilePromptStarters
-                                                .where((item) => mobilePromptStarters.indexOf(item).isEven)
-                                                .toList(),
-                                          ),
+                                        _SuggestionMarquee(
+                                          starters: mobilePromptStarters.where((item) => mobilePromptStarters.indexOf(item).isEven).toList(growable: false),
+                                          onSelect: _selectPromptStarter,
+                                          palette: palette,
                                         ),
                                         const SizedBox(height: 9),
-                                        SizedBox(
-                                          height: 38,
-                                          child: mobilePromptRow(
-                                            mobilePromptStarters
-                                                .where((item) => mobilePromptStarters.indexOf(item).isOdd)
-                                                .toList(),
-                                          ),
+                                        _SuggestionMarquee(
+                                          starters: mobilePromptStarters.where((item) => mobilePromptStarters.indexOf(item).isOdd).toList(growable: false),
+                                          onSelect: _selectPromptStarter,
+                                          palette: palette,
+                                          reverse: true,
                                         ),
                                       ] else ...[
                                         const SizedBox(height: 12),
@@ -2653,6 +2343,61 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       ),
     );
   }
+}
+
+class _SuggestionMarquee extends StatefulWidget {
+  const _SuggestionMarquee({required this.starters, required this.onSelect, required this.palette, this.reverse = false});
+  final List<_PromptStarter> starters;
+  final ValueChanged<_PromptStarter> onSelect;
+  final AppPalette palette;
+  final bool reverse;
+  @override
+  State<_SuggestionMarquee> createState() => _SuggestionMarqueeState();
+}
+class _SuggestionMarqueeState extends State<_SuggestionMarquee> {
+  final ScrollController _controller = ScrollController();
+  Timer? _timer;
+  @override
+  void initState() {
+    super.initState();
+    _timer = Timer.periodic(const Duration(milliseconds: 16), (_) {
+      if (!_controller.hasClients) return;
+      final halfway = _controller.position.maxScrollExtent / 2;
+      if (halfway <= 0) return;
+      final next = _controller.offset + (widget.reverse ? -0.55 : 0.55);
+      if (widget.reverse) {
+        if (next <= 0) { _controller.jumpTo(halfway); } else { _controller.jumpTo(next); }
+      } else if (next >= halfway) { _controller.jumpTo(0); } else { _controller.jumpTo(next); }
+    });
+  }
+  @override
+  void dispose() { _timer?.cancel(); _controller.dispose(); super.dispose(); }
+  @override
+  Widget build(BuildContext context) => SizedBox(
+    height: 38,
+    child: ListView.builder(
+      controller: _controller,
+      scrollDirection: Axis.horizontal,
+      physics: const BouncingScrollPhysics(),
+      itemCount: widget.starters.length * 2,
+      itemBuilder: (context, index) {
+        final starter = widget.starters[index % widget.starters.length];
+        return Padding(
+          padding: const EdgeInsets.only(right: 8),
+          child: ActionChip(
+            visualDensity: VisualDensity.compact,
+            materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+            label: Text(starter.label, maxLines: 1, overflow: TextOverflow.ellipsis),
+            onPressed: () => widget.onSelect(starter),
+            backgroundColor: widget.palette.surface,
+            side: BorderSide(color: widget.palette.border),
+            labelStyle: TextStyle(color: widget.palette.textSecondary, fontSize: 12, fontWeight: FontWeight.w500),
+            padding: const EdgeInsets.symmetric(horizontal: 5),
+          ),
+        );
+      },
+    ),
+  );
 }
 
 class _TopBar extends ConsumerWidget {
