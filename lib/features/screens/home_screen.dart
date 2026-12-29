@@ -1008,6 +1008,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
     String chatId,
     int loadRevision,
   ) async {
+    ApiCancelToken? resumeToken;
     try {
       final response = await ApiClient.get(
         '/ai/chats/${Uri.encodeComponent(chatId)}/active-job',
@@ -1027,6 +1028,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
       }
 
       final token = ApiCancelToken();
+      resumeToken = token;
       final userIndex = _messages.length;
       final assistantIndex = userIndex + 1;
       setState(() {
@@ -1136,9 +1138,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
         );
       }
     } finally {
-      final token = _generationToken;
       if (mounted &&
-          token != null &&
+          resumeToken != null &&
+          identical(_generationToken, resumeToken) &&
           _activeChatId == chatId &&
           loadRevision == _chatLoadRevision) {
         setState(() {
