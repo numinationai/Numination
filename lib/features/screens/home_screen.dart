@@ -1574,8 +1574,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen>
                   (item) =>
                       (url.isNotEmpty && item['url'] == url) ||
                       (url.isEmpty &&
-                          (item['url']?.toString().isEmpty ?? true) &&
-                          item['kind'] == kind &&
+                          item['url'] == null &&
                           item['title'] == title),
                 );
                 final item = <String, dynamic>{
