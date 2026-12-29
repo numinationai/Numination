@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:url_launcher/url_launcher.dart';
@@ -32,7 +34,7 @@ class AiResponse extends StatelessWidget {
   }
 }
 
-class _ResponseContent extends StatelessWidget {
+class _ResponseContent extends StatefulWidget {
   const _ResponseContent({
     required this.text,
     required this.palette,
@@ -44,9 +46,80 @@ class _ResponseContent extends StatelessWidget {
   final bool animateCharacters;
 
   @override
-  Widget build(BuildContext context) {
-    final parts = _parseResponse(text);
+  State<_ResponseContent> createState() => _ResponseContentState();
+}
 
+class _ResponseContentState extends State<_ResponseContent> {
+  Timer? _revealTimer;
+  String _visibleText = '';
+  String _targetText = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _targetText = widget.text;
+    if (widget.animateCharacters) {
+      _startReveal();
+    } else {
+      _visibleText = widget.text;
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _ResponseContent oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (!widget.animateCharacters) {
+      _revealTimer?.cancel();
+      _revealTimer = null;
+      _targetText = widget.text;
+      _visibleText = widget.text;
+      return;
+    }
+    if (widget.text != _targetText) {
+      if (!widget.text.startsWith(_targetText)) {
+        var common = 0;
+        final limit = _visibleText.length < widget.text.length
+            ? _visibleText.length
+            : widget.text.length;
+        while (common < limit &&
+            _visibleText.codeUnitAt(common) == widget.text.codeUnitAt(common)) {
+          common++;
+        }
+        _visibleText = widget.text.substring(0, common);
+      }
+      _targetText = widget.text;
+      _startReveal();
+    }
+  }
+
+  void _startReveal() {
+    if (_visibleText.length >= _targetText.length || _revealTimer != null) return;
+    _revealTimer = Timer.periodic(const Duration(milliseconds: 16), (timer) {
+      if (!mounted || _visibleText.length >= _targetText.length) {
+        timer.cancel();
+        _revealTimer = null;
+        return;
+      }
+      final remaining = _targetText.length - _visibleText.length;
+      final step = remaining > 80 ? 3 : remaining > 24 ? 2 : 1;
+      setState(() {
+        _visibleText = _targetText.substring(
+          0,
+          (_visibleText.length + step).clamp(0, _targetText.length),
+        );
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    _revealTimer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final parts = _parseResponse(_visibleText);
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -57,12 +130,12 @@ class _ResponseContent extends StatelessWidget {
               _CodePart(:final language, :final code) => _CodeBlock(
                 language: language,
                 code: code,
-                palette: palette,
+                palette: widget.palette,
               ),
               _TextPart(:final content) => _MarkdownContent(
                 text: content,
-                palette: palette,
-                animateCharacters: animateCharacters,
+                palette: widget.palette,
+                animateCharacters: false,
               ),
             },
           ),
@@ -74,7 +147,6 @@ class _ResponseContent extends StatelessWidget {
     final parts = <_ResponsePart>[];
     final lines = source.replaceAll('\r\n', '\n').split('\n');
     final textBuffer = StringBuffer();
-
     String? codeLanguage;
     String? codeFence;
     var codeFenceLength = 0;
@@ -89,12 +161,10 @@ class _ResponseContent extends StatelessWidget {
     }
 
     for (final line in lines) {
-      final fence = RegExp(r'^\s*(`{3,}|~{3,})\s*(.*?)\s*$').firstMatch(line);
-
+      final fence = RegExp(r'^\s*([\x60~]{3,})\s*(.*?)\s*$').firstMatch(line);
       if (fence != null) {
         final marker = fence.group(1)!;
         final language = fence.group(2)?.trim() ?? '';
-
         if (codeBuffer == null) {
           flushText();
           codeLanguage = language;
@@ -104,12 +174,10 @@ class _ResponseContent extends StatelessWidget {
         } else if (marker[0] == codeFence &&
             marker.length >= codeFenceLength &&
             language.isEmpty) {
-          parts.add(
-            _CodePart(
-              language: codeLanguage ?? '',
-              code: _removeTrailingNewline(codeBuffer.toString()),
-            ),
-          );
+          parts.add(_CodePart(
+            language: codeLanguage ?? '',
+            code: _removeTrailingNewline(codeBuffer.toString()),
+          ));
           codeBuffer = null;
           codeLanguage = null;
           codeFence = null;
@@ -119,31 +187,24 @@ class _ResponseContent extends StatelessWidget {
         }
         continue;
       }
-
       if (codeBuffer != null) {
         codeBuffer.writeln(line);
       } else {
         textBuffer.writeln(line);
       }
     }
-
     if (codeBuffer != null) {
-      parts.add(
-        _CodePart(
-          language: codeLanguage ?? '',
-          code: _removeTrailingNewline(codeBuffer.toString()),
-        ),
-      );
+      parts.add(_CodePart(
+        language: codeLanguage ?? '',
+        code: _removeTrailingNewline(codeBuffer.toString()),
+      ));
     }
-
     flushText();
     return parts;
   }
 
   String _removeTrailingNewline(String value) {
-    if (value.endsWith('\n')) {
-      return value.substring(0, value.length - 1);
-    }
+    if (value.endsWith('\n')) return value.substring(0, value.length - 1);
     return value;
   }
 }
