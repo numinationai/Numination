@@ -968,12 +968,18 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                 height: 42,
                 padding: const EdgeInsets.symmetric(horizontal: 12),
                 decoration: BoxDecoration(
-                  color: palette.surface,
+                  color: widget.mobileIntegrated ? Colors.white : palette.surface,
                   border: Border(bottom: BorderSide(color: palette.border)),
                 ),
                 child: Row(
                   children: [
-                    Icon(LucideIcons.code2, size: 16, color: palette.accent),
+                    Icon(
+                      LucideIcons.code2,
+                      size: 16,
+                      color: widget.mobileIntegrated
+                          ? const Color(0xFF007AFF)
+                          : palette.accent,
+                    ),
                     const SizedBox(width: 8),
                     Text(
                       _languageLabel,
@@ -1225,13 +1231,28 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                         color: const Color(0xFF242424),
                       ),
                       gutterStyle: GutterStyle(
+                        width: widget.mobileIntegrated ? 34 : 80,
+                        margin: widget.mobileIntegrated ? 5 : 10,
+                        background: widget.mobileIntegrated
+                            ? Colors.white
+                            : palette.surface,
+                        textStyle: TextStyle(
+                          fontSize: widget.mobileIntegrated ? 10 : 12,
+                          color: const Color(0xFF8E8E93),
+                        ),
                         showLineNumbers: true,
-                        showErrors: true,
+                        showErrors: !widget.mobileIntegrated,
                         showFoldingHandles: !widget.mobileIntegrated,
                       ),
                       decoration: BoxDecoration(
-                        color: palette.surface,
-                        border: Border.all(color: palette.border),
+                        color: widget.mobileIntegrated
+                            ? Colors.white
+                            : palette.surface,
+                        border: Border.all(
+                          color: widget.mobileIntegrated
+                              ? Colors.white
+                              : palette.border,
+                        ),
                       ),
                     ),
                   ),
