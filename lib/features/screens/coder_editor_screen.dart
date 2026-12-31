@@ -54,6 +54,18 @@ class CoderEditorScreen extends ConsumerStatefulWidget {
     this.onDiffRequested,
     this.onTerminalRequested,
     this.showWorkspaceTabs = false,
+    this.mobileIntegrated = false,
+    this.openFiles = const [],
+    this.onSelectOpenFile,
+    this.onCloseOpenFile,
+    this.onBackToChat,
+    this.onOpenFiles,
+    this.onMobilePreviewRequested,
+    this.onAskCoder,
+    this.onAttachFile,
+    this.latestCoderMessage,
+    this.coderIsWorking = false,
+    this.attachmentCount = 0,
   });
 
   final String projectId;
@@ -65,6 +77,18 @@ class CoderEditorScreen extends ConsumerStatefulWidget {
   final Future<void> Function()? onDiffRequested;
   final Future<void> Function()? onTerminalRequested;
   final bool showWorkspaceTabs;
+  final bool mobileIntegrated;
+  final List<FileItem> openFiles;
+  final ValueChanged<FileItem>? onSelectOpenFile;
+  final ValueChanged<FileItem>? onCloseOpenFile;
+  final VoidCallback? onBackToChat;
+  final VoidCallback? onOpenFiles;
+  final Future<void> Function()? onMobilePreviewRequested;
+  final Future<void> Function(String prompt)? onAskCoder;
+  final Future<void> Function()? onAttachFile;
+  final String? latestCoderMessage;
+  final bool coderIsWorking;
+  final int attachmentCount;
 
   @override
   ConsumerState<CoderEditorScreen> createState() => _CoderEditorScreenState();
@@ -75,6 +99,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
   late final CodeController _controller;
   late final UndoHistoryController _undoController;
   late final FocusNode _editorFocusNode;
+  late final TextEditingController _coderPromptController;
 
   late String _savedContent;
   bool _dirty = false;
@@ -82,6 +107,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
   bool _allowPop = false;
   bool _applyingLocalFix = false;
   bool _fixWasApplied = false;
+  bool _editingMode = true;
   String? _lastDiffBefore;
   String? _lastDiffAfter;
   Timer? _autoSaveTimer;
@@ -104,6 +130,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
     _undoController = UndoHistoryController();
     _undoController.addListener(_refreshUndoState);
     _editorFocusNode = FocusNode();
+    _coderPromptController = TextEditingController();
     _controller = CodeController(
       text: widget.file.content,
       language: _languageForPath(widget.file.path),
@@ -119,6 +146,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
     _undoController.removeListener(_refreshUndoState);
     _undoController.dispose();
     _editorFocusNode.dispose();
+    _coderPromptController.dispose();
     super.dispose();
   }
 
@@ -453,6 +481,220 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
     ).showSnackBar(const SnackBar(content: Text('Código copiado')));
   }
 
+  void _submitCoderPrompt() {
+    final prompt = _coderPromptController.text.trim();
+    if (prompt.isEmpty || widget.onAskCoder == null) return;
+    _coderPromptController.clear();
+    unawaited(widget.onAskCoder!(prompt));
+  }
+
+  Widget _buildMobileOpenFileTabs(AppPalette palette) {
+    final files = widget.openFiles.isEmpty ? [widget.file] : widget.openFiles;
+    return Container(
+      height: 44,
+      decoration: BoxDecoration(
+        color: palette.surface,
+        border: Border(bottom: BorderSide(color: palette.border)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: ListView.separated(
+              scrollDirection: Axis.horizontal,
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 5),
+              itemCount: files.length,
+              separatorBuilder: (_, _) => const SizedBox(width: 5),
+              itemBuilder: (context, index) {
+                final file = files[index];
+                final selected = file.id == widget.file.id;
+                return InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: selected
+                      ? null
+                      : () => widget.onSelectOpenFile?.call(file),
+                  child: Container(
+                    constraints: const BoxConstraints(maxWidth: 180),
+                    padding: const EdgeInsets.only(left: 10, right: 4),
+                    decoration: BoxDecoration(
+                      color: selected
+                          ? palette.surfaceAlt
+                          : Colors.transparent,
+                      borderRadius: BorderRadius.circular(8),
+                      border: Border.all(
+                        color: selected ? palette.border : Colors.transparent,
+                      ),
+                    ),
+                    child: Row(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(
+                          LucideIcons.fileCode2,
+                          size: 14,
+                          color: selected ? palette.accent : palette.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Flexible(
+                          child: Text(
+                            file.name,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              color: selected
+                                  ? palette.textPrimary
+                                  : palette.textSecondary,
+                              fontSize: 11,
+                              fontWeight: selected
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 3),
+                        InkWell(
+                          borderRadius: BorderRadius.circular(10),
+                          onTap: () => widget.onCloseOpenFile?.call(file),
+                          child: Padding(
+                            padding: const EdgeInsets.all(4),
+                            child: Icon(
+                              LucideIcons.x,
+                              size: 12,
+                              color: palette.textSecondary,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: 'Abrir archivos del proyecto',
+            onPressed: widget.onOpenFiles,
+            visualDensity: VisualDensity.compact,
+            icon: const Icon(LucideIcons.plus, size: 18),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildCoderPromptComposer(AppPalette palette) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        if (widget.coderIsWorking || (widget.latestCoderMessage?.isNotEmpty ?? false))
+          InkWell(
+            onTap: widget.onBackToChat,
+            child: Container(
+              width: double.infinity,
+              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+              decoration: BoxDecoration(
+                color: palette.surfaceAlt,
+                border: Border(top: BorderSide(color: palette.border)),
+              ),
+              child: Row(
+                children: [
+                  Icon(
+                    widget.coderIsWorking
+                        ? LucideIcons.loaderCircle
+                        : LucideIcons.messageSquare,
+                    size: 15,
+                    color: palette.accent,
+                  ),
+                  const SizedBox(width: 8),
+                  Expanded(
+                    child: Text(
+                      widget.coderIsWorking
+                          ? 'Numination está trabajando…'
+                          : widget.latestCoderMessage!,
+                      maxLines: 2,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.textSecondary,
+                        fontSize: 11,
+                        height: 1.35,
+                      ),
+                    ),
+                  ),
+                  Icon(
+                    LucideIcons.chevronRight,
+                    size: 16,
+                    color: palette.textSecondary,
+                  ),
+                ],
+              ),
+            ),
+          ),
+        Container(
+          padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
+          decoration: BoxDecoration(
+            color: palette.surface,
+            border: Border(top: BorderSide(color: palette.border)),
+          ),
+          child: Row(
+            crossAxisAlignment: CrossAxisAlignment.end,
+            children: [
+              IconButton(
+                tooltip: 'Adjuntar archivo',
+                onPressed: widget.onAttachFile == null
+                    ? null
+                    : () => unawaited(widget.onAttachFile!()),
+                icon: const Icon(LucideIcons.plus, size: 20),
+              ),
+              Expanded(
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: palette.surfaceAlt,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: palette.border),
+                  ),
+                  child: TextField(
+                    controller: _coderPromptController,
+                    minLines: 1,
+                    maxLines: 4,
+                    textInputAction: TextInputAction.send,
+                    onSubmitted: (_) => _submitCoderPrompt(),
+                    style: TextStyle(
+                      color: palette.textPrimary,
+                      fontSize: 13,
+                    ),
+                    decoration: InputDecoration(
+                      border: InputBorder.none,
+                      isDense: true,
+                      hintText: widget.attachmentCount > 0
+                          ? '${widget.attachmentCount} archivo(s) adjunto(s) · Pide un cambio…'
+                          : 'Pide un cambio o crea un archivo…',
+                      hintStyle: TextStyle(
+                        color: palette.textSecondary,
+                        fontSize: 12,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 7),
+              IconButton.filled(
+                tooltip: 'Enviar a Numination IA',
+                onPressed: widget.onAskCoder == null ||
+                        _coderPromptController.text.trim().isEmpty
+                    ? null
+                    : _submitCoderPrompt,
+                icon: const Icon(LucideIcons.arrowUp, size: 19),
+                style: IconButton.styleFrom(
+                  backgroundColor: palette.accent,
+                  foregroundColor: palette.isDark ? Colors.black : Colors.white,
+                ),
+              ),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
   Widget _embeddedWorkspaceTab(
     AppPalette palette,
     String label,
@@ -507,13 +749,23 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
       child: Scaffold(
         backgroundColor: palette.background,
         appBar: AppBar(
-          toolbarHeight: widget.embedded ? 42 : kToolbarHeight,
+          toolbarHeight: widget.mobileIntegrated
+              ? 58
+              : widget.embedded
+              ? 42
+              : kToolbarHeight,
           elevation: 0,
           backgroundColor: widget.embedded
               ? palette.surface
               : palette.background,
           surfaceTintColor: Colors.transparent,
-          leading: widget.embedded
+          leading: widget.mobileIntegrated
+              ? IconButton(
+                  tooltip: 'Volver al chat',
+                  onPressed: widget.onBackToChat,
+                  icon: const Icon(LucideIcons.arrowLeft),
+                )
+              : widget.embedded
               ? null
               : IconButton(
                   tooltip: 'Volver a Coder',
@@ -521,7 +773,33 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                   icon: const Icon(LucideIcons.arrowLeft),
                 ),
           titleSpacing: 0,
-          title: widget.embedded
+          title: widget.mobileIntegrated
+              ? Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Text(
+                      widget.file.name,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.textPrimary,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w700,
+                      ),
+                    ),
+                    Text(
+                      widget.file.path,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: palette.textSecondary,
+                        fontSize: 9,
+                      ),
+                    ),
+                  ],
+                )
+              : widget.embedded
               ? Row(
                   children: [
                     Icon(
@@ -567,9 +845,31 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                     ),
                   ],
                 ),
-          actions: [
-            IconButton(
-              tooltip: 'Buscar en el archivo',
+          actions: widget.mobileIntegrated
+              ? [
+                  IconButton(
+                    tooltip: 'Menú de archivos',
+                    onPressed: widget.onOpenFiles,
+                    icon: const Icon(LucideIcons.folderOpen),
+                  ),
+                  IconButton(
+                    tooltip: _editingMode ? 'Modo lectura' : 'Modo edición',
+                    onPressed: () => setState(() => _editingMode = !_editingMode),
+                    icon: Icon(
+                      _editingMode ? LucideIcons.pencil : LucideIcons.eye,
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: 'Vista previa',
+                    onPressed: widget.onMobilePreviewRequested == null
+                        ? null
+                        : () => unawaited(widget.onMobilePreviewRequested!()),
+                    icon: const Icon(LucideIcons.monitorPlay),
+                  ),
+                ]
+              : [
+                  IconButton(
+                    tooltip: 'Buscar en el archivo',
               onPressed: _controller.showSearch,
               icon: const Icon(LucideIcons.search),
             ),
@@ -611,7 +911,9 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
         body: SafeArea(
           child: Column(
             children: [
-              if (widget.showWorkspaceTabs)
+              if (widget.showWorkspaceTabs && widget.mobileIntegrated)
+                _buildMobileOpenFileTabs(palette),
+              if (widget.showWorkspaceTabs && !widget.mobileIntegrated)
                 Container(
                   height: 40,
                   padding: const EdgeInsets.symmetric(horizontal: 10),
@@ -909,6 +1211,8 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
               Expanded(
                 child: Container(
                   color: palette.surface,
+                  child: AbsorbPointer(
+                  absorbing: widget.mobileIntegrated && !_editingMode,
                   child: CodeTheme(
                     data: CodeThemeData(styles: syntaxTheme),
                     child: CodeField(
@@ -937,6 +1241,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                       ),
                     ),
                   ),
+                ),
                 ),
               ),
               Container(
@@ -979,24 +1284,27 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                   ],
                 ),
               ),
-              Padding(
-                padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
-                child: SizedBox(
-                  width: double.infinity,
-                  child: FilledButton.icon(
-                    onPressed: _saving ? null : _askCoderToRepair,
-                    icon: const Icon(LucideIcons.wandSparkles, size: 18),
-                    label: const Text('Guardar y corregir con Coder'),
-                    style: FilledButton.styleFrom(
-                      backgroundColor: palette.accent,
-                      foregroundColor: palette.isDark
-                          ? Colors.black
-                          : Colors.white,
-                      padding: const EdgeInsets.symmetric(vertical: 13),
+              if (widget.mobileIntegrated)
+                _buildCoderPromptComposer(palette)
+              else
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 9, 12, 12),
+                  child: SizedBox(
+                    width: double.infinity,
+                    child: FilledButton.icon(
+                      onPressed: _saving ? null : _askCoderToRepair,
+                      icon: const Icon(LucideIcons.wandSparkles, size: 18),
+                      label: const Text('Guardar y corregir con Coder'),
+                      style: FilledButton.styleFrom(
+                        backgroundColor: palette.accent,
+                        foregroundColor: palette.isDark
+                            ? Colors.black
+                            : Colors.white,
+                        padding: const EdgeInsets.symmetric(vertical: 13),
+                      ),
                     ),
                   ),
                 ),
-              ),
             ],
           ),
         ),
