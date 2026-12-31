@@ -598,118 +598,79 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
   }
 
   Widget _buildCoderPromptComposer(AppPalette palette) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        if (widget.coderIsWorking || (widget.latestCoderMessage?.isNotEmpty ?? false))
-          InkWell(
-            onTap: _returnToChat,
+    return Container(
+      height: 72,
+      padding: const EdgeInsets.fromLTRB(10, 7, 10, 8),
+      decoration: const BoxDecoration(
+        color: Colors.white,
+        border: Border(top: BorderSide(color: Color(0xFFE5E5EA))),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
+        children: [
+          IconButton(
+            tooltip: 'Adjuntar o crear archivo',
+            onPressed: widget.onAttachFile == null
+                ? null
+                : () => unawaited(widget.onAttachFile!()),
+            color: const Color(0xFF6E6E73),
+            icon: const Icon(LucideIcons.plus, size: 23),
+          ),
+          Expanded(
             child: Container(
-              width: double.infinity,
-              padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
+              constraints: const BoxConstraints(minHeight: 48, maxHeight: 56),
+              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 5),
               decoration: BoxDecoration(
-                color: palette.surfaceAlt,
-                border: Border(top: BorderSide(color: palette.border)),
+                color: const Color(0xFFF7F7F8),
+                borderRadius: BorderRadius.circular(17),
+                border: Border.all(color: const Color(0xFFE5E5EA)),
               ),
-              child: Row(
-                children: [
-                  Icon(
-                    widget.coderIsWorking
-                        ? LucideIcons.loaderCircle
-                        : LucideIcons.messageSquare,
-                    size: 15,
-                    color: palette.accent,
+              alignment: Alignment.center,
+              child: TextField(
+                controller: _coderPromptController,
+                onChanged: (_) => setState(() {}),
+                minLines: 1,
+                maxLines: 2,
+                textInputAction: TextInputAction.send,
+                onSubmitted: (_) => _submitCoderPrompt(),
+                style: const TextStyle(
+                  color: Color(0xFF1D1D1F),
+                  fontSize: 13,
+                  height: 1.25,
+                ),
+                decoration: InputDecoration(
+                  border: InputBorder.none,
+                  isDense: true,
+                  contentPadding: EdgeInsets.zero,
+                  hintText: widget.attachmentCount > 0
+                      ? '${widget.attachmentCount} adjunto(s) · Pide un cambio…'
+                      : 'Pide un cambio o crea un archivo…',
+                  hintStyle: const TextStyle(
+                    color: Color(0xFF8E8E93),
+                    fontSize: 12,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      widget.coderIsWorking
-                          ? 'Numination está trabajando…'
-                          : widget.latestCoderMessage!,
-                      maxLines: 2,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: palette.textSecondary,
-                        fontSize: 11,
-                        height: 1.35,
-                      ),
-                    ),
-                  ),
-                  Icon(
-                    LucideIcons.chevronRight,
-                    size: 16,
-                    color: palette.textSecondary,
-                  ),
-                ],
+                ),
               ),
             ),
           ),
-        Container(
-          padding: const EdgeInsets.fromLTRB(8, 7, 8, 8),
-          decoration: BoxDecoration(
-            color: palette.surface,
-            border: Border(top: BorderSide(color: palette.border)),
+          const SizedBox(width: 7),
+          IconButton.filled(
+            tooltip: 'Enviar a Numination IA',
+            onPressed: widget.onAskCoder == null ||
+                    _coderPromptController.text.trim().isEmpty
+                ? null
+                : _submitCoderPrompt,
+            icon: const Icon(LucideIcons.arrowUp, size: 19),
+            style: IconButton.styleFrom(
+              backgroundColor: const Color(0xFF1D1D1F),
+              foregroundColor: Colors.white,
+              minimumSize: const Size(38, 38),
+              maximumSize: const Size(38, 38),
+              padding: EdgeInsets.zero,
+            ),
           ),
-          child: Row(
-            crossAxisAlignment: CrossAxisAlignment.end,
-            children: [
-              IconButton(
-                tooltip: 'Adjuntar archivo',
-                onPressed: widget.onAttachFile == null
-                    ? null
-                    : () => unawaited(widget.onAttachFile!()),
-                icon: const Icon(LucideIcons.plus, size: 20),
-              ),
-              Expanded(
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
-                  decoration: BoxDecoration(
-                    color: palette.surfaceAlt,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: palette.border),
-                  ),
-                  child: TextField(
-                    controller: _coderPromptController,
-                    onChanged: (_) => setState(() {}),
-                    minLines: 1,
-                    maxLines: 4,
-                    textInputAction: TextInputAction.send,
-                    onSubmitted: (_) => _submitCoderPrompt(),
-                    style: TextStyle(
-                      color: palette.textPrimary,
-                      fontSize: 13,
-                    ),
-                    decoration: InputDecoration(
-                      border: InputBorder.none,
-                      isDense: true,
-                      hintText: widget.attachmentCount > 0
-                          ? '${widget.attachmentCount} archivo(s) adjunto(s) · Pide un cambio…'
-                          : 'Pide un cambio o crea un archivo…',
-                      hintStyle: TextStyle(
-                        color: palette.textSecondary,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(width: 7),
-              IconButton.filled(
-                tooltip: 'Enviar a Numination IA',
-                onPressed: widget.onAskCoder == null ||
-                        _coderPromptController.text.trim().isEmpty
-                    ? null
-                    : _submitCoderPrompt,
-                icon: const Icon(LucideIcons.arrowUp, size: 19),
-                style: IconButton.styleFrom(
-                  backgroundColor: palette.accent,
-                  foregroundColor: palette.isDark ? Colors.black : Colors.white,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ],
+        ],
+      ),
     );
   }
 
