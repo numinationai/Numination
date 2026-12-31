@@ -508,9 +508,9 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
   Widget _buildMobileOpenFileTabs(AppPalette palette) {
     final files = widget.openFiles.isEmpty ? [widget.file] : widget.openFiles;
     return Container(
-      height: 44,
+      height: 48,
       decoration: BoxDecoration(
-        color: palette.surface,
+        color: Colors.white,
         border: Border(bottom: BorderSide(color: palette.border)),
       ),
       child: Row(
@@ -534,11 +534,11 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                     padding: const EdgeInsets.only(left: 10, right: 4),
                     decoration: BoxDecoration(
                       color: selected
-                          ? palette.surfaceAlt
+                          ? const Color(0xFFF0F0F2)
                           : Colors.transparent,
                       borderRadius: BorderRadius.circular(8),
                       border: Border.all(
-                        color: selected ? palette.border : Colors.transparent,
+                        color: selected ? const Color(0xFFE5E5EA) : Colors.transparent,
                       ),
                     ),
                     child: Row(
@@ -547,7 +547,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                         Icon(
                           LucideIcons.fileCode2,
                           size: 14,
-                          color: selected ? palette.accent : palette.textSecondary,
+                          color: selected ? const Color(0xFF007AFF) : const Color(0xFF6E6E73),
                         ),
                         const SizedBox(width: 6),
                         Flexible(
@@ -557,8 +557,8 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                             overflow: TextOverflow.ellipsis,
                             style: TextStyle(
                               color: selected
-                                  ? palette.textPrimary
-                                  : palette.textSecondary,
+                                  ? const Color(0xFF1D1D1F)
+                                  : const Color(0xFF6E6E73),
                               fontSize: 11,
                               fontWeight: selected
                                   ? FontWeight.w700
@@ -1088,7 +1088,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                   ],
                 ),
               ),
-              if (_statusMessage != null)
+              if (_statusMessage != null && !widget.mobileIntegrated)
                 Material(
                   color: palette.accent.withValues(alpha: .10),
                   child: Padding(
@@ -1128,7 +1128,8 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                     ),
                   ),
                 ),
-              if (_fixWasApplied &&
+              if (!widget.mobileIntegrated &&
+                  _fixWasApplied &&
                   _lastDiffBefore != null &&
                   _lastDiffAfter != null)
                 Padding(
@@ -1242,7 +1243,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                 ),
               Expanded(
                 child: Container(
-                  color: palette.surface,
+                  color: widget.mobileIntegrated ? Colors.white : palette.surface,
                   child: AbsorbPointer(
                   absorbing: widget.mobileIntegrated && !_editingMode,
                   child: CodeTheme(
@@ -1253,19 +1254,19 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                       focusNode: _editorFocusNode,
                       expands: true,
                       wrap: false,
-                      background: palette.surface,
-                      cursorColor: palette.accent,
-                      padding: const EdgeInsets.fromLTRB(10, 14, 20, 40),
+                      background: widget.mobileIntegrated ? Colors.white : palette.surface,
+                      cursorColor: const Color(0xFF007AFF),
+                      padding: const EdgeInsets.fromLTRB(8, 10, 12, 28),
                       textStyle: TextStyle(
                         fontFamily: 'monospace',
-                        fontSize: 14,
-                        height: 1.55,
-                        color: palette.textPrimary,
+                        fontSize: widget.mobileIntegrated ? 11 : 14,
+                        height: widget.mobileIntegrated ? 1.45 : 1.55,
+                        color: const Color(0xFF242424),
                       ),
                       gutterStyle: GutterStyle(
                         showLineNumbers: true,
                         showErrors: true,
-                        showFoldingHandles: true,
+                        showFoldingHandles: !widget.mobileIntegrated,
                       ),
                       decoration: BoxDecoration(
                         color: palette.surface,
@@ -1276,7 +1277,8 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                 ),
                 ),
               ),
-              Container(
+              if (!widget.mobileIntegrated)
+                Container(
                 padding: const EdgeInsets.fromLTRB(12, 7, 12, 8),
                 decoration: BoxDecoration(
                   color: palette.surfaceAlt,
