@@ -752,10 +752,10 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final palette = widget.showWorkspaceTabs
+    final palette = widget.mobileIntegrated || widget.showWorkspaceTabs
         ? AppPalette.of(AppThemeMode.light)
         : ref.watch(appPaletteProvider);
-    final syntaxTheme = palette.isDark ? monokaiSublimeTheme : githubTheme;
+    final syntaxTheme = widget.mobileIntegrated ? githubTheme : (palette.isDark ? monokaiSublimeTheme : githubTheme);
 
     return PopScope<CoderEditorResult>(
       canPop: !widget.embedded && _allowPop,
