@@ -2441,7 +2441,8 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
   }
 
   Future<void> _persistAndCloseMobileFile(FileItem file) async {
-    final latest = _files.where((item) => item.id == file.id).firstOrNull ?? file;
+    final latestIndex = _files.indexWhere((item) => item.id == file.id);
+    final latest = latestIndex >= 0 ? _files[latestIndex] : file;
     try {
       final response = await ApiClient.put(
         '/projects/${Uri.encodeComponent(widget.projectId)}/files/${Uri.encodeComponent(latest.id)}',
@@ -3639,7 +3640,8 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
                   ),
                 ),
               ),
-        appBar: desktop
+        appBar: desktop ||
+                (_mobileCoderTab == 1 && _mobileSelectedFile != null)
             ? null
             : AppBar(
                 automaticallyImplyLeading: false,
@@ -4564,7 +4566,9 @@ class _CoderChatScreenState extends ConsumerState<CoderChatScreen> {
             ),
           ),
         ),
-        bottomNavigationBar: desktop || androidPhone
+        bottomNavigationBar: desktop ||
+                androidPhone ||
+                (_mobileCoderTab == 1 && _mobileSelectedFile != null)
             ? null
             : NavigationBarTheme(
                 data: NavigationBarThemeData(
