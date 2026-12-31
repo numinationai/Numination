@@ -485,7 +485,24 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
     final prompt = _coderPromptController.text.trim();
     if (prompt.isEmpty || widget.onAskCoder == null) return;
     _coderPromptController.clear();
+    setState(() {});
     unawaited(widget.onAskCoder!(prompt));
+  }
+
+  Future<void> _returnToChat() async {
+    _autoSaveTimer?.cancel();
+    if (_saving) return;
+    if (_dirty && !await _save()) return;
+    if (!mounted) return;
+    widget.onBackToChat?.call();
+  }
+
+  Future<void> _openMobilePreview() async {
+    _autoSaveTimer?.cancel();
+    if (_saving) return;
+    if (_dirty && !await _save()) return;
+    if (!mounted) return;
+    await widget.onMobilePreviewRequested?.call();
   }
 
   Widget _buildMobileOpenFileTabs(AppPalette palette) {
@@ -586,7 +603,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
       children: [
         if (widget.coderIsWorking || (widget.latestCoderMessage?.isNotEmpty ?? false))
           InkWell(
-            onTap: widget.onBackToChat,
+            onTap: _returnToChat,
             child: Container(
               width: double.infinity,
               padding: const EdgeInsets.fromLTRB(14, 8, 14, 8),
@@ -743,7 +760,9 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
     return PopScope<CoderEditorResult>(
       canPop: !widget.embedded && _allowPop,
       onPopInvokedWithResult: (didPop, result) {
-        if (!widget.embedded && !didPop) {
+        if (widget.mobileIntegrated && !didPop) {
+          unawaited(_returnToChat());
+        } else if (!widget.embedded && !didPop) {
           _exitEditor();
         }
       },
@@ -763,7 +782,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
           leading: widget.mobileIntegrated
               ? IconButton(
                   tooltip: 'Volver al chat',
-                  onPressed: widget.onBackToChat,
+                  onPressed: _returnToChat,
                   icon: const Icon(LucideIcons.arrowLeft),
                 )
               : widget.embedded
@@ -864,7 +883,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                     tooltip: 'Vista previa',
                     onPressed: widget.onMobilePreviewRequested == null
                         ? null
-                        : () => unawaited(widget.onMobilePreviewRequested!()),
+                        : () => unawaited(_openMobilePreview()),
                     icon: const Icon(LucideIcons.monitorPlay),
                   ),
                 ]
