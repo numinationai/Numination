@@ -653,6 +653,7 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                   ),
                   child: TextField(
                     controller: _coderPromptController,
+                    onChanged: (_) => setState(() {}),
                     minLines: 1,
                     maxLines: 4,
                     textInputAction: TextInputAction.send,
