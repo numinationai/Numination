@@ -770,12 +770,14 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
         backgroundColor: palette.background,
         appBar: AppBar(
           toolbarHeight: widget.mobileIntegrated
-              ? 58
+              ? 54
               : widget.embedded
               ? 42
               : kToolbarHeight,
           elevation: 0,
-          backgroundColor: widget.embedded
+          backgroundColor: widget.mobileIntegrated
+              ? Colors.white
+              : widget.embedded
               ? palette.surface
               : palette.background,
           surfaceTintColor: Colors.transparent,
@@ -794,27 +796,36 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                 ),
           titleSpacing: 0,
           title: widget.mobileIntegrated
-              ? Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.center,
+              ? Row(
                   children: [
-                    Text(
-                      widget.file.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: palette.textPrimary,
-                        fontSize: 13,
-                        fontWeight: FontWeight.w700,
-                      ),
-                    ),
-                    Text(
-                      widget.file.path,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: TextStyle(
-                        color: palette.textSecondary,
-                        fontSize: 9,
+                    const Icon(LucideIcons.menu, size: 18, color: Color(0xFF6E6E73)),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Row(
+                        children: [
+                          Flexible(
+                            child: Text(
+                              widget.file.path.contains('/')
+                                  ? widget.file.path.split('/').first
+                                  : 'src',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Color(0xFF6E6E73), fontSize: 10),
+                            ),
+                          ),
+                          const Padding(
+                            padding: EdgeInsets.symmetric(horizontal: 5),
+                            child: Icon(LucideIcons.chevronRight, size: 11, color: Color(0xFF9A9AA0)),
+                          ),
+                          Flexible(
+                            child: Text(
+                              widget.file.name,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(color: Color(0xFF1D1D1F), fontSize: 11, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                        ],
                       ),
                     ),
                   ],
@@ -870,21 +881,22 @@ class _CoderEditorScreenState extends ConsumerState<CoderEditorScreen> {
                   IconButton(
                     tooltip: 'Menú de archivos',
                     onPressed: widget.onOpenFiles,
-                    icon: const Icon(LucideIcons.folderOpen),
+                    color: const Color(0xFF6E6E73),
+                    icon: const Icon(LucideIcons.folder, size: 21),
                   ),
                   IconButton(
                     tooltip: _editingMode ? 'Modo lectura' : 'Modo edición',
                     onPressed: () => setState(() => _editingMode = !_editingMode),
-                    icon: Icon(
-                      _editingMode ? LucideIcons.pencil : LucideIcons.eye,
-                    ),
+                    color: const Color(0xFF6E6E73),
+                    icon: Icon(_editingMode ? LucideIcons.pencil : LucideIcons.eye, size: 21),
                   ),
                   IconButton(
                     tooltip: 'Vista previa',
                     onPressed: widget.onMobilePreviewRequested == null
                         ? null
                         : () => unawaited(_openMobilePreview()),
-                    icon: const Icon(LucideIcons.monitorPlay),
+                    color: const Color(0xFF6E6E73),
+                    icon: const Icon(LucideIcons.monitorPlay, size: 21),
                   ),
                 ]
               : [
