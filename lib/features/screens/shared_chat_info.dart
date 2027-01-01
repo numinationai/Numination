@@ -394,34 +394,6 @@ class _SharedChatInfoScreenState
                   ],
                 ),
               ),
-              const SizedBox(height: 14),
-              SharedChatPanel(
-                palette: palette,
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Icon(
-                      Icons.shield_outlined,
-                      color: palette.textSecondary,
-                      size: 19,
-                    ),
-                    const SizedBox(width: 11),
-                    Expanded(
-                      child: Text(
-                        _english
-                            ? 'Only group members can read messages. Admin actions are verified by Supabase, not just by the app interface.'
-                            : 'Solo los integrantes pueden leer los mensajes. Supabase verifica los permisos de administración; no dependen solo de la interfaz.',
-                        style: TextStyle(
-                          color: palette.textSecondary,
-                          fontSize: 11,
-                          height: 1.45,
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
               if (!widget.chat.isOwner) ...[
                 const SizedBox(height: 18),
                 OutlinedButton.icon(
