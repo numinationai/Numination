@@ -186,14 +186,14 @@ class SharedChatService {
   }
 
   static bool mentionsNumination(String content) =>
-      RegExp(r'@numination\\b', caseSensitive: false).hasMatch(content);
+      RegExp(r'@numination\b', caseSensitive: false).hasMatch(content);
 
   Future<void> askNumination({
     required String chatId,
     required String prompt,
   }) async {
     final response = await ApiClient.postQueued(
-      '/ai/chat/queue',
+      '/shared-chats/assistant/queue',
       {
         'prompt': prompt,
         'mode': 'chat',
