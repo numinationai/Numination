@@ -1024,7 +1024,7 @@ class _PlanCarouselCard extends StatelessWidget {
                   ),
                 ),
               ),
-              if (price != 'Gratis') ...[
+              if (price != 'Gratis' && !price.toLowerCase().contains('/mes')) ...[
                 const SizedBox(width: 8),
                 const Text(
                   '/mes',
