@@ -71,7 +71,7 @@ class _CreditsHubScreenState extends State<CreditsHubScreen> {
     final typography = Theme.of(context).textTheme;
     final nextReset = _nextResetAt;
     final showDailyReset =
-        !_loading && _error == null && _tier == 'FREE' && nextReset != null;
+        !_loading && _error == null && (_tier == 'FREE' || _tier == 'BASIC') && nextReset != null;
     final nextResetLabel = nextReset == null
         ? ''
         : DateFormat.yMMMd('es_CO').add_jm().format(nextReset);
@@ -166,7 +166,7 @@ class _CreditsHubScreenState extends State<CreditsHubScreen> {
                         ),
                         const SizedBox(width: 9),
                         Text(
-                          'Renovación diaria',
+                          'Renovación mensual',
                           style: typography.titleSmall?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
