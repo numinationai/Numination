@@ -53,7 +53,7 @@ The private backend deployment requires provider-created PayPal plan IDs in serv
 - `PAYPAL_PLAN_ID_MAX`
 - `PAYPAL_PLAN_ID_BUSINESS`
 
-The API reports recurring PayPal as unavailable until all three IDs and the PayPal API credentials are configured. Do not put provider credentials or plan-management secrets in the Flutter app.
+The API reports recurring PayPal as unavailable until the webhook ID, all three plan IDs, and the PayPal API credentials are configured. Do not put provider credentials or plan-management secrets in the Flutter app.
 
 ## Shared chats
 
