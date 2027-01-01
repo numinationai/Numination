@@ -244,46 +244,6 @@ class _SharedChatRoomScreenState
       ),
       body: Column(
         children: [
-          Container(
-            margin: const EdgeInsets.fromLTRB(16, 4, 16, 10),
-            padding: const EdgeInsets.symmetric(horizontal: 13, vertical: 10),
-            decoration: BoxDecoration(
-              color: palette.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(color: palette.border),
-            ),
-            child: Row(
-              children: [
-                Icon(
-                  Icons.lock_outline_rounded,
-                  size: 15,
-                  color: palette.textSecondary,
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: Text(
-                    _english
-                        ? 'Messages are visible only to group members.'
-                        : 'Los mensajes solo son visibles para los integrantes.',
-                    style: TextStyle(
-                      color: palette.textSecondary,
-                      fontSize: 11,
-                    ),
-                  ),
-                ),
-                Text(
-                  _members.length.toString() +
-                      '/' +
-                      widget.chat.maxMembers.toString(),
-                  style: TextStyle(
-                    color: palette.textSecondary,
-                    fontSize: 11,
-                    fontWeight: FontWeight.w700,
-                  ),
-                ),
-              ],
-            ),
-          ),
           Expanded(
             child: _loading
                 ? Center(
