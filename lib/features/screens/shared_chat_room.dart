@@ -109,6 +109,7 @@ class _SharedChatRoomScreenState
     final content = _messageController.text.trim();
     if (content.isEmpty || _sending) return;
 
+    var shouldAskNumination = false;
     setState(() => _sending = true);
     try {
       await _service.sendMessage(
@@ -118,6 +119,7 @@ class _SharedChatRoomScreenState
       if (!mounted) return;
       _messageController.clear();
       _scrollToBottom();
+      shouldAskNumination = SharedChatService.mentionsNumination(content);
     } catch (error) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
@@ -132,6 +134,30 @@ class _SharedChatRoomScreenState
       );
     } finally {
       if (mounted) setState(() => _sending = false);
+    }
+
+    if (shouldAskNumination) {
+      unawaited(_askNumination(content));
+    }
+  }
+
+  Future<void> _askNumination(String prompt) async {
+    try {
+      await _service.askNumination(
+        chatId: widget.chat.id,
+        prompt: prompt,
+      );
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            _english
+                ? 'Numination could not reply to this group message.'
+                : 'Numination no pudo responder en este grupo.',
+          ),
+        ),
+      );
     }
   }
 
