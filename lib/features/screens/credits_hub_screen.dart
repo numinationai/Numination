@@ -175,8 +175,9 @@ class _CreditsHubScreenState extends State<CreditsHubScreen> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      'Tus créditos gratuitos se renuevan todos los días '
-                      'a las 9:00 a. m., según la hora local de tu dispositivo.',
+                      'El saldo Basic se repone hasta 2.000 créditos el primer '
+                      'día de cada mes a las 9:00 a. m. Los créditos acumulados '
+                      'no se reducen.',
                       style: typography.bodySmall?.copyWith(
                         color: colors.onSurfaceVariant,
                         height: 1.4,
