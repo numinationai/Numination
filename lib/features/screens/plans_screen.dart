@@ -144,7 +144,11 @@ class _PlansScreenState extends State<PlansScreen> {
   }
 
   Future<void> _verifyPaypalSubscription() async {
-    if (_pendingPaypalSubscriptionId == null || _checkingPaypal) return;
+    final hasPendingSubscription =
+        _pendingPaypalSubscriptionId != null ||
+        (_activeSubscription != null &&
+            _activeSubscription!['paidThisPeriod'] != true);
+    if (!hasPendingSubscription || _checkingPaypal) return;
     setState(() => _checkingPaypal = true);
     try {
       final response = await ApiClient.get('/payments/subscription');
@@ -262,8 +266,21 @@ class _PlansScreenState extends State<PlansScreen> {
               height: 1.4,
             ),
           ),
-          if (canCancel) ...[
+          if (!paid && !cancelled) ...[
             const SizedBox(height: 8),
+            Align(
+              alignment: Alignment.centerLeft,
+              child: TextButton(
+                onPressed: _checkingPaypal ? null : _verifyPaypalSubscription,
+                child: Text(
+                  _checkingPaypal ? 'Verificando...' : 'Verificar primer cobro',
+                  style: const TextStyle(color: Color(0xFFE0E0E0), fontSize: 12),
+                ),
+              ),
+            ),
+          ],
+          if (canCancel) ...[
+            const SizedBox(height: 4),
             Align(
               alignment: Alignment.centerLeft,
               child: TextButton(
