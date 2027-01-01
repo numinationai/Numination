@@ -110,9 +110,10 @@ class _SharedChatRoomScreenState
     if (content.isEmpty || _sending) return;
 
     var shouldAskNumination = false;
+    String? sentMessageId;
     setState(() => _sending = true);
     try {
-      await _service.sendMessage(
+      sentMessageId = await _service.sendMessage(
         chatId: widget.chat.id,
         content: content,
       );
@@ -136,15 +137,16 @@ class _SharedChatRoomScreenState
       if (mounted) setState(() => _sending = false);
     }
 
-    if (shouldAskNumination) {
-      unawaited(_askNumination(content));
+    if (shouldAskNumination && sentMessageId != null) {
+      unawaited(_askNumination(content, sentMessageId));
     }
   }
 
-  Future<void> _askNumination(String prompt) async {
+  Future<void> _askNumination(String prompt, String messageId) async {
     try {
       await _service.askNumination(
         chatId: widget.chat.id,
+        messageId: messageId,
         prompt: prompt,
       );
     } catch (error) {
