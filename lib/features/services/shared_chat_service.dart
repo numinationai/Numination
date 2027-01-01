@@ -190,16 +190,15 @@ class SharedChatService {
 
   Future<void> askNumination({
     required String chatId,
+    required String messageId,
     required String prompt,
   }) async {
     final response = await ApiClient.postQueued(
       '/shared-chats/assistant/queue',
       {
         'prompt': prompt,
-        'mode': 'chat',
-        'overthink': false,
-        'webSearch': false,
         'sharedChatId': chatId,
+        'messageId': messageId,
       },
       maxWait: const Duration(minutes: 30),
     );
@@ -209,21 +208,29 @@ class SharedChatService {
     }
   }
 
-  Future<void> sendMessage({
+  Future<String> sendMessage({
     required String chatId,
     required String content,
   }) async {
     final userId = currentUserId;
     if (userId == null) throw StateError('AUTHENTICATION_REQUIRED');
 
-    await _client.from('shared_chat_messages').insert({
-      'chat_id': chatId,
-      'sender_id': userId,
-      'kind': 'text',
-      'content': content.trim(),
-      'attachments': <dynamic>[],
-      'metadata': <String, dynamic>{},
-    });
+    final row = await _client
+        .from('shared_chat_messages')
+        .insert({
+          'chat_id': chatId,
+          'sender_id': userId,
+          'kind': 'text',
+          'content': content.trim(),
+          'attachments': <dynamic>[],
+          'metadata': <String, dynamic>{},
+        })
+        .select('id')
+        .single();
+
+    final messageId = row['id']?.toString() ?? '';
+    if (messageId.isEmpty) throw StateError('SHARED_CHAT_MESSAGE_ID_MISSING');
+    return messageId;
   }
 
   Future<SharedChatInvite> createInvite({
