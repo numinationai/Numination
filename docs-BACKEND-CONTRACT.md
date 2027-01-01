@@ -48,6 +48,7 @@ Configured base URL:
 Monthly Pro, Max, and Business plans use PayPal recurring subscriptions. They are not activated when the approval page opens: the server activates access and grants the period credits only after a signed PayPal payment webhook is verified. The client must display the provider-confirmed subscription state. The older one-time PayPal order route is not used for monthly subscriptions.
 
 The private backend deployment requires provider-created PayPal plan IDs in server environment variables:
+- `PAYPAL_WEBHOOK_ID` for the signed PayPal webhook
 - `PAYPAL_PLAN_ID_PRO`
 - `PAYPAL_PLAN_ID_MAX`
 - `PAYPAL_PLAN_ID_BUSINESS`
