@@ -818,7 +818,7 @@ class _PlansScreenState extends State<PlansScreen> {
                     'Mayor contexto',
                     'Prioridad normal en procesamiento',
                   ]
-                : const [];
+                : const <String>[];
 
     return _PlanCarouselCard(
       title: title,
