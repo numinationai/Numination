@@ -752,13 +752,17 @@ class _PlansScreenState extends State<PlansScreen> {
     return const _PlanCarouselCard(
       title: 'Basic',
       price: 'Gratis',
-      credits: '2.000 créditos incluidos',
+      credits: '2.000 créditos',
       recommended: false,
       benefits: [
-        'Chat de IA para el día a día',
-        'Acceso a las funciones esenciales',
-        'Coder con capacidad básica',
-        'Conectores disponibles',
+        'Chat IA',
+        'Coder básico',
+        'Generación de imágenes limitada',
+        'Numi Voice básico',
+        'Historial de conversaciones',
+        'Memoria básica',
+        'Skills básicas',
+        'Subida de archivos',
       ],
     );
   }
@@ -769,37 +773,52 @@ class _PlansScreenState extends State<PlansScreen> {
       '',
     );
     final normalized = title.toUpperCase();
-    final benefits = normalized.contains('MAX')
+    final benefits = normalized.contains('BUSINESS')
         ? const [
-            'Modelos más potentes',
-            'Coder avanzado y repositorios',
-            'Edición multarchivo y agentes IA',
-            'Imágenes y edición prioritaria',
-            'Skills avanzadas y memoria de proyectos',
-            'Mayor capacidad y prioridad alta',
+            'Todo lo incluido en Max',
+            '20.500 créditos al mes',
+            'Espacios de trabajo compartidos',
+            'Colaboración entre miembros',
+            'Gestión de equipos',
+            'Roles y permisos',
+            'Memoria compartida de proyectos',
+            'Agentes para tareas empresariales',
+            'Archivos compartidos',
+            'Panel de consumo de créditos',
+            'Administración centralizada',
+            'Prioridad máxima de procesamiento',
+            'Soporte prioritario',
           ]
-        : normalized.contains('BUSINESS')
+        : normalized.contains('MAX')
             ? const [
-                'Todo lo incluido en Max',
-                'Chats compartidos para equipos',
-                'Hasta 10 miembros por espacio',
-                'Más créditos para el equipo',
-                'Prioridad de procesamiento',
+                'Todo lo incluido en Pro',
+                '10.000 créditos al mes',
+                'Acceso a los modelos más potentes',
+                'Coder avanzado',
+                'Análisis de repositorios',
+                'Edición de múltiples archivos',
+                'Agentes de IA',
+                'Generación y edición de imágenes con mayor prioridad',
+                'Skills avanzadas',
+                'Memoria de proyectos',
+                'Mayor capacidad de archivos',
+                'Procesamiento prioritario',
               ]
             : normalized.contains('PRO')
                 ? const [
+                    'Todo lo incluido en Basic',
+                    '5.500 créditos al mes',
                     'Modelos avanzados',
                     'Coder mejorado',
-                    'Generación y edición de imágenes',
-                    'Numi Voice',
+                    'Generación y edición de imágenes ampliada',
+                    'Numi Voice ampliado',
                     'Skills personalizadas',
                     'Memoria ampliada',
+                    'Búsqueda web',
+                    'Mayor contexto',
+                    'Prioridad normal en procesamiento',
                   ]
-                : const [
-                    'Más capacidad para tus conversaciones',
-                    'Herramientas avanzadas de Numination',
-                    'Funciones de creación y desarrollo',
-                  ];
+                : const [];
 
     return _PlanCarouselCard(
       title: title,
