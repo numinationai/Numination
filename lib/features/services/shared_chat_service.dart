@@ -165,12 +165,48 @@ class SharedChatService {
         .from('shared_chat_messages')
         .stream(primaryKey: ['id'])
         .eq('chat_id', chatId)
-        .order('created_at')
-        .map(
-          (rows) => rows
+        .order('created_at', ascending: true)
+        .map((rows) {
+          final messages = rows
               .map((row) => Map<String, dynamic>.from(row))
-              .toList(growable: false),
-        );
+              .toList(growable: true);
+          messages.sort((a, b) {
+            final aTime = DateTime.tryParse(a['created_at']?.toString() ?? '') ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final bTime = DateTime.tryParse(b['created_at']?.toString() ?? '') ??
+                DateTime.fromMillisecondsSinceEpoch(0);
+            final byTime = aTime.compareTo(bTime);
+            if (byTime != 0) return byTime;
+            return (a['id']?.toString() ?? '').compareTo(
+              b['id']?.toString() ?? '',
+            );
+          });
+          return List<Map<String, dynamic>>.unmodifiable(messages);
+        });
+  }
+
+  static bool mentionsNumination(String content) =>
+      RegExp(r'@numination\\b', caseSensitive: false).hasMatch(content);
+
+  Future<void> askNumination({
+    required String chatId,
+    required String prompt,
+  }) async {
+    final response = await ApiClient.postQueued(
+      '/ai/chat/queue',
+      {
+        'prompt': prompt,
+        'mode': 'chat',
+        'overthink': false,
+        'webSearch': false,
+        'sharedChatId': chatId,
+      },
+      maxWait: const Duration(minutes: 30),
+    );
+    final result = ApiClient.decode(response);
+    if (result is! Map || result['success'] != true) {
+      throw StateError('NUMINATION_GROUP_RESPONSE_FAILED');
+    }
   }
 
   Future<void> sendMessage({
